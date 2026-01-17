@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Dino Game</title>
+
+  <style>
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    canvas {
+      background: #fff;
+      border: 2px solid #000;
+      touch-action: manipulation;
+    }
+
+    .hint {
+      position: absolute;
+      top: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+<div class="hint">putri  <b>bau </b> kambing</div>
+<canvas id="game"></canvas>
+
+<script>
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  // Responsive canvas
+  canvas.width = Math.min(600, window.innerWidth - 20);
+  canvas.height = 200;
+
+  const GROUND_Y = canvas.height - 20;
+
+  /* =====================
+     DINO IMAGE
+  ===================== */
+  const dinoImg = new Image();
+  dinoImg.src = "put.jpeg";
+
+  const dino = {
+    x: 50,
+    y: GROUND_Y - 40,
+    width: 40,
+    height: 40,
+    dy: 0,
+    gravity: 0.9,
+    jumpPower: -14,
+    grounded: true
+  };
+
+  let obstacles = [];
+  let score = 0;
+  let gameSpeed = 4;
+  let gameOver = false;
+  let imageReady = false;
+
+  dinoImg.onload = () => {
+    imageReady = true;
+  };
+
+  /* =====================
+     INPUT
+  ===================== */
+  function handleJump() {
+    if (dino.grounded && !gameOver) {
+      dino.dy = dino.jumpPower;
+      dino.grounded = false;
+    } else if (gameOver) {
+      restartGame();
+    }
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") handleJump();
+  });
+
+  canvas.addEventListener("touchstart", e => {
+    e.preventDefault();
+    handleJump();
+  });
+
+  /* =====================
+     OBSTACLE
+  ===================== */
+  function createObstacle() {
+    obstacles.push({
+      x: canvas.width,
+      y: GROUND_Y - 30,
+      width: 20,
+      height: 30
+    });
+  }
+
+  /* =====================
+     UPDATE
+  ===================== */
+  function update() {
+    if (gameOver) return;
+
+    dino.dy += dino.gravity;
+    dino.y += dino.dy;
+
+    if (dino.y >= GROUND_Y - dino.height) {
+      dino.y = GROUND_Y - dino.height;
+      dino.dy = 0;
+      dino.grounded = true;
+    }
+
+    obstacles.forEach(o => o.x -= gameSpeed);
+    obstacles = obstacles.filter(o => o.x + o.width > 0);
+
+    obstacles.forEach(o => {
+      if (
+        dino.x < o.x + o.width &&
+        dino.x + dino.width > o.x &&
+        dino.y < o.y + o.height &&
+        dino.y + dino.height > o.y
+      ) {
+        gameOver = true;
+      }
+    });
+
+    score++;
+
+    if (Math.random() < 0.02) createObstacle();
+  }
+
+  /* =====================
+     DRAW
+  ===================== */
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // ground
+    ctx.fillRect(0, GROUND_Y, canvas.width, 2);
+
+    // dino
+    if (imageReady) {
+      ctx.drawImage(dinoImg, dino.x, dino.y, dino.width, dino.height);
+    }
+
+    // obstacles
+    obstacles.forEach(o => ctx.fillRect(o.x, o.y, o.width, o.height));
+
+    // score
+    ctx.font = "14px Arial";
+    ctx.fillText("Score: " + score, 10, 20);
+
+    if (gameOver) {
+      ctx.font = "20px Arial";
+      ctx.fillText("GAME OVER", canvas.width / 2 - 70, 90);
+      ctx.font = "14px Arial";
+      ctx.fillText("Tap / Spasi untuk Restart", canvas.width / 2 - 90, 115);
+    }
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function restartGame() {
+    obstacles = [];
+    score = 0;
+    gameOver = false;
+    dino.y = GROUND_Y - dino.height;
+    dino.dy = 0;
+  }
+
+  loop();
+</script>
+
+</body>
+</html>
